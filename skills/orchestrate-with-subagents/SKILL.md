@@ -19,6 +19,8 @@ You are the **planner and orchestrator**. Your context window is the scarce reso
 | Low-to-mid reviews: diff vs. plan conformance, test coverage of new behavior, convention and naming checks, obvious bugs | `sonnet` (`haiku` for pure lint/style passes) | `general-purpose`, told not to edit |
 | Decompose the task, make design decisions, resolve conflicts between subagents, high-stakes review (architecture, security, data migrations, plan review) | **you** (or an `opus` subagent for an independent second opinion) | inline |
 
+If you are carrying out a plan that already assigns models (for example, a plan-work plan's **Delegation at a glance** table and its per-task **Delegate** lines), follow that assignment. Deviate only when the work turns out harder or easier than planned, and tell the user when you do.
+
 Set the model explicitly with the Agent tool's `model` parameter on every call. Never leave it to inherit, or every subagent runs on Opus.
 
 **Do it inline instead** when it costs less than writing the brief: one grep, reading one known file, a one-line edit. Also keep inline anything that needs the conversation history to judge (the user's preferences, a decision just made).

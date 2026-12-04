@@ -28,7 +28,7 @@ Plugin skills are namespaced, so they appear as `robbydf:<name>` (e.g. `/robbydf
 | `orchestrate-with-subagents` | Opus plans and orchestrates; Haiku and Sonnet subagents do the exploration, implementation, fixes, and low-to-mid level reviews. |
 | `plan-work` | Full planning pipeline: explore, grill, design alternatives, prototype, write the plan, review-plan-loop, a pause for you to `/compact`, then present the plan for approval. |
 
-`grill-me`, `grilling`, `design-alternatives` and `prototype` are adapted from [mattpocock/skills](https://github.com/mattpocock/skills); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+`grill-me`, `grilling`, `design-alternatives` and `prototype` are adapted from [mattpocock/skills](https://github.com/mattpocock/skills), and the `plan-work` plan template from the `writing-plans` skill in [obra/superpowers](https://github.com/obra/superpowers); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Without the plugin
 
