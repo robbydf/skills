@@ -23,7 +23,7 @@ The pipeline:
 
 Whenever a conditional phase is skipped, tell the user why in one line and record it in the plan file. Never skip one silently.
 
-**Resuming:** if the user says "continue plan-work" or "resume plan-work", or the conversation was just compacted mid-pipeline, find the plan file (the path the user gives, or else the newest file under `docs/plans/` whose front matter has a `plan-work-status`) and jump to the phase its status points to (see [Status values](#status-values)).
+**Resuming:** if the user says "continue plan-work" or "resume plan-work", or the conversation was just compacted mid-pipeline, find the plan file (the path the user gives; in plan mode, the plan-mode plan file; otherwise the newest file under `docs/plans/` whose front matter has a `plan-work-status`) and jump to the phase its status points to (see [Status values](#status-values)).
 
 ## Calling the other skills
 
@@ -39,13 +39,17 @@ When this file overrides a step of one of those skills, the override wins.
 
 ## Phase 0: Set up
 
-1. Load **orchestrate-with-subagents**. Its rules apply to every phase: you decide and integrate, while Haiku and Sonnet subagents explore, summarise and do low-to-mid level checks. Set `model` on every Agent call.
+1. Load **orchestrate-with-subagents**. Its rules apply to every phase: you decide and integrate, while Haiku and Sonnet subagents explore, summarise and do low-to-mid level checks. Set `model` on every Agent call. Reviews, the plan review included, always go to an independent subagent, never to you inline.
 2. Create the plan file:
    - **Normally:** `docs/plans/YYYY-MM-DD-<slug>.md` in the repo (create `docs/plans/` if needed). With no repo, use the current directory.
    - **In plan mode:** the plan-mode plan file, which is the only file you may write there.
 3. Copy [PLAN-TEMPLATE.md](PLAN-TEMPLATE.md) into it. Fill in the title and **Request** now, and leave the other sections' placeholders until their phase fills them. The template says which phase fills each section.
 
-Update the plan file as each phase ends, not at the end. It is the handoff that survives compaction, so anything that matters has to be in it. Before Phase 6, replace every remaining placeholder (`<...>`) with content or `None`, and remove the `<!-- -->` hints.
+Write to the plan file as soon as something is settled, not at the end of a phase. It is the handoff that survives compaction, including the auto-compaction that can hit mid-phase, so anything that matters has to be in it.
+
+The template has two kinds of filler. **Hints** are `<!-- ... -->` comments. **Placeholders** are the `<...>` text copied from the template (not angle brackets in real code, such as `Vec<T>`). Before Phase 6, delete the hints and fill every placeholder, or write `None`, in every section except **Review**. **Review** keeps its skeleton until Phase 6 fills it.
+
+**Edits after review.** Once Phase 6 has started, any edit to the plan file other than writing **Review** or the status sets `plan-work-status` back to `reviewing`. That way the Phase 8 gate only has to check the status and the verdict.
 
 ## Phase 1: Explore
 
@@ -55,9 +59,9 @@ Status → `grilling`.
 
 ## Phase 2: Grill
 
-Load **grilling** and interview the user until the frontier is empty. Grilling's fact lookups go to `haiku` Explore agents. Record each settled decision as a row in **Decisions**: the question, the answer, and the reason if one was given.
+Load **grilling** and interview the user until the frontier is empty. Grilling's fact lookups go to `haiku` Explore agents. Append each decision to **Decisions** the moment it is settled, not at the end of the round: the question, the answer, and the reason if one was given.
 
-The frontier must cover scope. If the user hasn't settled the **goals**, **non-goals** (out of scope for now) and **anti-goals** (what the work must not do or make worse), ask about them, each with a recommended answer. Write them into **Goals, non-goals, anti-goals**.
+The frontier must cover scope. If the user hasn't settled the **goals**, **non-goals** (out of scope for now) and **anti-goals** (what the work must not do or make worse), ask about them, each with a recommended answer. Write them into **Goals, non-goals, anti-goals**. Also ask whether implementation should commit after each task, and record the answer in **Decisions**.
 
 Don't move on until the user confirms you share an understanding.
 
@@ -67,13 +71,13 @@ Status → `designing`.
 
 **Run it** if a decision remains with more than one reasonable shape: an interface, a module boundary, a schema, a data flow, an architecture or a workflow. Load **design-alternatives**. Its design sub-agents run on `sonnet`; you frame the problem, compare the designs and recommend one. If the user picks a design, or agrees to yours or to a hybrid, fill in **Design alternatives**: one table row per design (its lens, its shape, its strengths and weaknesses, and its verdict), then the **Chosen design** paragraph.
 
-**Skip it** if grilling left only one obvious shape. Tell the user in one line, and write `Skipped: <reason>` under **Design alternatives**. Still fill in the table with the alternatives you weighed informally and why each lost, even if there are only one or two, plus the **Chosen design** paragraph.
+**Skip it** if grilling left only one obvious shape. Tell the user in one line, and set **Explored with design-alternatives** to `Skipped: <reason>`. Still fill in the table with the alternatives you weighed informally and why each lost, even if there are only one or two, plus the **Chosen design** paragraph.
 
 Status → `prototyping`.
 
 ## Phase 4: Prototype (conditional)
 
-**Run it** if an open question is cheaper to answer by building than by arguing: whether a state model holds up, how a UI should feel, whether an unfamiliar API or library behaves as assumed, or a performance guess. Because a prototype writes files, ask the user before you build it. Load **prototype**, build it with a `sonnet` subagent when it's more than a few lines, and record the question and the verdict under **Prototype**. If the verdict changes a decision or the design, update those sections.
+**Run it** if an open question is cheaper to answer by building than by arguing: whether a state model holds up, how a UI should feel, whether an unfamiliar API or library behaves as assumed, or a performance guess. Because a prototype writes files, ask the user before you build it. Load **prototype**, build it with a `sonnet` subagent when it's more than a few lines, and record the question and the verdict under **Prototype**. If the verdict changes a decision or the design, update those sections. **Override:** never do the prototype skill's "fold the validated decision into the real code" step here. The fold becomes a task in the plan. Keep the prototype where it is, or on a `prototype/<name>` branch if the user agrees.
 
 **Skip it** if no question like that remains, or if you are in plan mode (where you can't write files: tell the user they can leave plan mode if they want the prototype). Tell the user in one line and write `Skipped: <reason>` under **Prototype**.
 
@@ -97,7 +101,7 @@ Fill in, in this order:
      - `haiku`: mechanical work (renames, boilerplate, applying a pattern another task already defines).
      - `sonnet`: a well-specified implementation or a fix with a known reproduction.
      - `opus` (inline): judgment-heavy or cross-cutting integration, or work that needs the conversation's context.
-     - The reviewer is `sonnet` by default: `haiku` for purely mechanical tasks, `opus` for security, data migrations, or a public API.
+     - The reviewer is always a separate subagent: `sonnet` by default, `haiku` for purely mechanical tasks, and `opus` for architecture, security, data migrations, or a public API (the same list as orchestrate-with-subagents).
 3. **Delegation at a glance.** One table row per task, plus the final whole-branch review. Waves give the dependency order: tasks in the same wave run in parallel, and no two of them touch the same file. Fill in the totals line, and flag any model choice that was a close call.
 4. **Global constraints**, **Review focus**, **Verification** (each goal proved, each anti-goal held), and **Risks and open questions**.
 
@@ -121,7 +125,7 @@ Load **review-plan-loop** with the plan file as the target, and run it as writte
 - **Extra checks.** Add these to the reviewer's list of what to check: the tasks deliver every goal; no task does a non-goal or breaks an anti-goal; each task's Delegate model fits its difficulty (too weak a model for judgment-heavy work, or Opus spent on mechanical work); parallel tasks don't conflict over files; the Interfaces blocks agree with each other.
 - **No approval question.** Skip review-plan-loop's "Finish: ask for plan approval" step: approval comes in Phase 8, after compaction. Instead:
 
-1. Write its report into **Review**: rounds run (N/5), final verdict, the findings table (id, severity, summary, action), unresolved Critical/Important findings and disagreements, and deferred Minor findings.
+1. Write its report into **Review**: rounds run (N/5), the reviewer's model and agent ID (so a later re-review can reuse it), the final verdict, the findings table (id, severity, summary, action), unresolved Critical/Important findings and disagreements, and deferred Minor findings.
 2. Status → `reviewed`.
 
 If you are in plan mode and the reviewer needs to run tests to check a claim, it can't. Tell it to reason from the code instead.
@@ -131,32 +135,32 @@ If you are in plan mode and the reviewer needs to run tests to check a claim, it
 The context is now full of exploration, grilling, designs and review rounds that the plan file has already captured. Stop and ask the user to compact before you present the plan.
 
 1. Make sure the plan file is complete and its status is `reviewed`.
-2. Send this message, with the path filled in, and **end your turn**. Don't present the plan yet, and don't call ExitPlanMode.
+2. Send this message, with the path filled in, and **end your turn**. Don't present the plan yet, and don't call ExitPlanMode. **In plan mode**, put the message's text first, then ask with AskUserQuestion: "I'll compact now" / "Skip compacting". On "I'll compact now", end the turn with one line asking the user to paste the command. On "Skip compacting", go on to Phase 8.
 
 ````markdown
 The plan is written and has passed review-plan-loop (<N> rounds, <verdict>). Before I present it, please compact the conversation so the presentation and implementation start from a clean context. Paste this:
 
 ```
-/compact plan-work is paused at Phase 8 (present and approve). The plan file <PLAN_PATH> is the source of truth: it holds the request, goals/non-goals/anti-goals, delegation table, context, decisions, design alternatives, prototype verdict, tasks, and review log. Keep: the plan file path, the user's original request, any user preferences stated in conversation that are not in the plan file, and whether we are in plan mode. Drop: exploration output, subagent transcripts, grilling back-and-forth, rejected design alternatives, prototype code, and review round details (they are in the plan file). After compaction, call the Skill tool with robbydf:plan-work (or plan-work) and resume at Phase 8.
+/compact plan-work is paused at Phase 8 (present and approve). The plan file <PLAN_PATH> is the source of truth: it holds the request, goals/non-goals/anti-goals, delegation table, context, decisions, design alternatives, prototype verdict, tasks, and review log. Keep: the plan file path, the reviewer's agent ID, the user's original request, any user preferences stated in conversation that are not in the plan file, and whether we are in plan mode. Drop: exploration output, subagent transcripts, grilling back-and-forth, rejected design alternatives, prototype code, and review round details (they are in the plan file). After compaction, call the Skill tool with robbydf:plan-work (or plan-work) and resume at Phase 8.
 ```
 
 Then send: `continue plan-work`
 ````
 
-If the user replies with anything other than compacting or continuing (a change request, a question), handle it. If it changes the plan, go back to Phase 5, then rerun Phase 6. Then return here.
+If the user replies with anything other than compacting or continuing (a change request, a question), handle it. If it changes the plan, the status goes back to `reviewing` (see **Edits after review**): rerun Phase 6, then return here.
 
 If the user says to skip compacting, go on to Phase 8.
 
 ## Phase 8: Present and approve
 
-1. **Gate.** Read the plan file. Present only if its status is `reviewed` and **Review** shows a review-plan-loop run whose verdict is `APPROVED`, or whose unresolved findings are listed. If either is missing, or the plan was edited after its last review (anything in **Tasks** that **Review** doesn't cover), go back to Phase 6 first. Never present an unreviewed plan.
+1. **Gate.** Read the plan file. Present only if its status is `reviewed` and **Review** shows a review-plan-loop verdict of `APPROVED`, or lists the unresolved findings. Otherwise go back to Phase 6 first. Never present an unreviewed plan.
 2. **Present** it:
-   - **In plan mode:** call ExitPlanMode with the plan file's contents.
+   - **In plan mode:** call ExitPlanMode. It shows the plan file, and its dialog *is* the approval step, so skip step 3. Approved → status `approved`, then continue in whichever mode the user picked: implementation follows orchestrate-with-subagents. Rejected → treat the feedback as **Request changes** below.
    - **Otherwise:** give a short summary: the goal, the goals, non-goals and anti-goals, the chosen design in a line along with the alternatives it beat, the **Delegation at a glance** table as written, and the biggest risks. Then give the plan file path. Lead with any unresolved review findings or disagreements.
    - List the phases that were skipped, with the reason for each.
-3. **Ask for approval** (AskUserQuestion, or a plain question): "Approve plan" / "Request changes".
+3. **Ask for approval** (outside plan mode; AskUserQuestion, or a plain question): "Approve plan" / "Request changes".
    - **Approve:** status → `approved`. Stop here, unless the user asked you to go on and implement it. Implementation then follows orchestrate-with-subagents, wave by wave, using each task's Delegate line.
-   - **Request changes:** edit the plan. If the changes are substantive, rerun Phase 6 (reuse the same reviewer through SendMessage if it is still alive), then present again. There's no need to compact again unless the context has grown large.
+   - **Request changes:** edit the plan (the status goes back to `reviewing`), then rerun Phase 6 with the reviewer whose ID **Review** records. If it's gone, start a fresh one on the same model with the fix log. Then present again. There's no need to compact again unless the context has grown large.
 
 ## Status values
 

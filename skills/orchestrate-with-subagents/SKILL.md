@@ -1,6 +1,6 @@
 ---
 name: orchestrate-with-subagents
-description: Run a multi-step coding task as a planner and orchestrator, delegating exploration, implementation, fixes, and low-to-mid level reviews to Haiku and Sonnet subagents while keeping decisions, integration, and high-stakes review in the main (Opus) context. Use when the user says "orchestrate", "delegate to subagents", "use haiku/sonnet for the grunt work", or when a task spans many files or steps and the main context should stay clean.
+description: Run a multi-step coding task as a planner and orchestrator, delegating exploration, implementation, fixes, and low-to-mid level reviews to Haiku and Sonnet subagents while keeping decisions, integration, and high-stakes review in the main (Opus) context. Use when the user says "orchestrate", "delegate to subagents", "use haiku/sonnet for the grunt work", or asks for a large multi-step task to be split up and delegated, and when carrying out a plan that assigns models to tasks (such as a plan-work plan).
 ---
 
 # Orchestrate With Subagents
@@ -17,11 +17,16 @@ You are the **planner and orchestrator**. Your context window is the scarce reso
 | Implement a well-specified step: clear files, behavior, and done-criteria | `sonnet` | `general-purpose` |
 | Fix failing tests, lint, type errors, or a bug with a known reproduction | `sonnet` | `general-purpose` |
 | Low-to-mid reviews: diff vs. plan conformance, test coverage of new behavior, convention and naming checks, obvious bugs | `sonnet` (`haiku` for pure lint/style passes) | `general-purpose`, told not to edit |
-| Decompose the task, make design decisions, resolve conflicts between subagents, high-stakes review (architecture, security, data migrations, plan review) | **you** (or an `opus` subagent for an independent second opinion) | inline |
+| High-stakes review: architecture, security, data migrations, a public API, and plan review | `opus` | `general-purpose` subagent, told not to edit (via review-plan-loop for plans) |
+| Decompose the task, make design decisions, resolve conflicts between subagents, integrate results | **you** | inline |
+
+Reviews always go to a separate subagent. Never review your own work or plan inline: the value of a review is an independent context.
 
 If you are carrying out a plan that already assigns models (for example, a plan-work plan's **Delegation at a glance** table and its per-task **Delegate** lines), follow that assignment. Deviate only when the work turns out harder or easier than planned, and tell the user when you do.
 
-Set the model explicitly with the Agent tool's `model` parameter on every call. Never leave it to inherit, or every subagent runs on Opus.
+Set the model explicitly with the Agent tool's `model` parameter on every call. Never leave it to inherit, or every subagent runs on the main session's model.
+
+If the main session isn't Opus, the routing still holds, but cap subagents at the main model's tier and tell the user that high-stakes reviews would be stronger on Opus.
 
 **Do it inline instead** when it costs less than writing the brief: one grep, reading one known file, a one-line edit. Also keep inline anything that needs the conversation history to judge (the user's preferences, a decision just made).
 
@@ -29,7 +34,7 @@ Set the model explicitly with the Agent tool's `model` parameter on every call. 
 
 1. **Plan.** Split the task into units that one agent can finish on its own and that you can check. For each unit write down its done-criteria and pick a model from the table. Order them by dependency. If a todo/task tool is available, track the units there.
 2. **Explore first, in parallel.** Send independent exploration questions to several `haiku` Explore agents **in one message**. Wait only on the answers the next decisions depend on.
-3. **Dispatch implementation.** Independent units go out in parallel in one message. Units that touch the same files run one after another, or each gets `isolation: "worktree"` and you merge after. Never let two agents edit the same file at the same time.
+3. **Dispatch implementation.** Independent units go out in parallel in one message. Units that touch the same files run one after another. Never let two agents edit the same file at the same time. Use `isolation: "worktree"` only for parallel units that need separate checkouts (for example, conflicting builds). Such a unit must commit on its worktree branch and return the branch name. You then merge or cherry-pick that branch and verify the result. This is the one case where the brief allows a commit.
 4. **Verify every result yourself.** A subagent's "done" is a claim, not a fact. Read the diff (`git diff`), run the tests, build, or linter, and check the done-criteria. For exploration, spot-check one or two of the cited `file:line` references before you build on them.
 5. **Review.** After a batch of implementation, send a `sonnet` reviewer the diff, the plan or requirements, and the review contract below. Fix findings through the loop again: a fix is just another unit.
 6. **Escalate on failure.** `haiku` output wrong or thin → retry once on `sonnet` with a sharper brief. `sonnet` fails twice on the same unit → stop delegating it: the unit is probably under-specified or harder than it looked. Re-plan it, or do it yourself.
@@ -49,7 +54,7 @@ For reviewers, add: "Do not edit files. Return findings, each with severity (**C
 
 ## Keep the agents you have
 
-Save each agent's ID. Send follow-ups ("also check Y", "the test still fails with: …") to the **same** agent with `SendMessage` instead of starting a fresh one: it keeps its context, and you don't rewrite the brief. Start fresh only when the agent's context is polluted by a wrong approach.
+Save each agent's ID. Send follow-ups ("also check Y", "the test still fails with: …") to the **same** agent with `SendMessage` instead of starting a fresh one: it keeps its context, and you don't rewrite the brief. Start fresh only when the agent's context is polluted by a wrong approach. If `SendMessage` isn't available or the agent is gone, start a fresh agent on the same model with the original brief plus what has changed since.
 
 ## Keep your own context clean
 
