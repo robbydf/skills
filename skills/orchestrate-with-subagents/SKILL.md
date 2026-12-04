@@ -26,7 +26,7 @@ If you are carrying out a plan that already assigns models (for example, a plan-
 
 Set the model explicitly with the Agent tool's `model` parameter on every call. Never leave it to inherit, or every subagent runs on the main session's model.
 
-If the main session isn't Opus, the routing still holds, but cap subagents at the main model's tier and tell the user that high-stakes reviews would be stronger on Opus.
+If the main session isn't Opus, the routing still holds, but cap implementers at the main model's tier. Reviews keep their own defaults (`opus` for plans and high-stakes changes): an independent review gains from the stronger model.
 
 **Do it inline instead** when it costs less than writing the brief: one grep, reading one known file, a one-line edit. Also keep inline anything that needs the conversation history to judge (the user's preferences, a decision just made).
 
@@ -34,9 +34,9 @@ If the main session isn't Opus, the routing still holds, but cap subagents at th
 
 1. **Plan.** Split the task into units that one agent can finish on its own and that you can check. For each unit write down its done-criteria and pick a model from the table. Order them by dependency. If a todo/task tool is available, track the units there.
 2. **Explore first, in parallel.** Send independent exploration questions to several `haiku` Explore agents **in one message**. Wait only on the answers the next decisions depend on.
-3. **Dispatch implementation.** Independent units go out in parallel in one message. Units that touch the same files run one after another. Never let two agents edit the same file at the same time. Use `isolation: "worktree"` only for parallel units that need separate checkouts (for example, conflicting builds). Such a unit must commit on its worktree branch and return the branch name. You then merge or cherry-pick that branch and verify the result. This is the one case where the brief allows a commit.
+3. **Dispatch implementation.** Independent units go out in parallel in one message. Units that touch the same files run one after another. Never let two agents edit the same file at the same time. Use `isolation: "worktree"` only for parallel units that need separate checkouts (for example, conflicting builds). Such a unit must commit on its worktree branch and return the branch name. You then bring that branch in and verify the result: merge or cherry-pick it if the user has agreed to commits, otherwise use `git merge --squash --no-commit` or `git cherry-pick --no-commit` so the work stays uncommitted. This is the one case where the brief allows a commit.
 4. **Verify every result yourself.** A subagent's "done" is a claim, not a fact. Read the diff (`git diff`), run the tests, build, or linter, and check the done-criteria. For exploration, spot-check one or two of the cited `file:line` references before you build on them.
-5. **Review.** After a batch of implementation, send a `sonnet` reviewer the diff, the plan or requirements, and the review contract below. Fix findings through the loop again: a fix is just another unit.
+5. **Review.** After a batch of implementation, send a reviewer on the model the table gives (`sonnet` by default, `opus` for high-stakes changes) the diff, the plan or requirements, and the review contract below. Fix findings through the loop again: a fix is just another unit.
 6. **Escalate on failure.** `haiku` output wrong or thin → retry once on `sonnet` with a sharper brief. `sonnet` fails twice on the same unit → stop delegating it: the unit is probably under-specified or harder than it looked. Re-plan it, or do it yourself.
 7. **Report.** Tell the user what was done, by which units, what was verified and how, and anything left open.
 
@@ -68,7 +68,7 @@ If the Agent tool has no `model` parameter, still delegate: the context savings 
 
 ## Common mistakes
 
-- Omitting `model`, so every subagent runs on Opus.
+- Omitting `model`, so every subagent runs on the main session's model.
 - Delegating a decision. Subagents gather facts and do the work; the decisions are yours (or the user's).
 - Trusting a subagent's "tests pass" without running them.
 - Firing dependent tasks in parallel, or two writers at one file.

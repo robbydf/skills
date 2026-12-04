@@ -125,7 +125,7 @@ Load **review-plan-loop** with the plan file as the target, and run it as writte
 - **Extra checks.** Add these to the reviewer's list of what to check: the tasks deliver every goal; no task does a non-goal or breaks an anti-goal; each task's Delegate model fits its difficulty (too weak a model for judgment-heavy work, or Opus spent on mechanical work); parallel tasks don't conflict over files; the Interfaces blocks agree with each other.
 - **No approval question.** Skip review-plan-loop's "Finish: ask for plan approval" step: approval comes in Phase 8, after compaction. Instead:
 
-1. Write its report into **Review**: rounds run (N/5), the reviewer's model and agent ID (so a later re-review can reuse it), the final verdict, the findings table (id, severity, summary, action), unresolved Critical/Important findings and disagreements, and deferred Minor findings.
+1. Write its report into **Review** as a new run (Run 1, Run 2, …): append it below earlier runs rather than overwriting them. Each run gets its own 5 rounds. Record the rounds run (N/5), the reviewer's model and agent ID (so a later re-review can reuse it), the final verdict, the findings table (id, severity, summary, action), unresolved Critical/Important findings and disagreements, and deferred Minor findings.
 2. Status → `reviewed`.
 
 If you are in plan mode and the reviewer needs to run tests to check a claim, it can't. Tell it to reason from the code instead.
@@ -147,13 +147,13 @@ The plan is written and has passed review-plan-loop (<N> rounds, <verdict>). Bef
 Then send: `continue plan-work`
 ````
 
-If the user replies with anything other than compacting or continuing (a change request, a question), handle it. If it changes the plan, the status goes back to `reviewing` (see **Edits after review**): rerun Phase 6, then return here.
+If the user replies with anything other than compacting or continuing (a change request, a question), handle it. If it changes the plan, the status goes back to `reviewing` (see **Edits after review**): rerun Phase 6 with the reviewer whose ID **Review** records (a fresh one on the same model if it's gone), then return here.
 
 If the user says to skip compacting, go on to Phase 8.
 
 ## Phase 8: Present and approve
 
-1. **Gate.** Read the plan file. Present only if its status is `reviewed` and **Review** shows a review-plan-loop verdict of `APPROVED`, or lists the unresolved findings. Otherwise go back to Phase 6 first. Never present an unreviewed plan.
+1. **Gate.** Read the plan file. Present only if its status is `reviewed` and **Review** shows that the latest review-plan-loop run has a verdict of `APPROVED`, or lists the unresolved findings. Otherwise go back to Phase 6 first. Never present an unreviewed plan.
 2. **Present** it:
    - **In plan mode:** call ExitPlanMode. It shows the plan file, and its dialog *is* the approval step, so skip step 3. Approved → status `approved`, then continue in whichever mode the user picked: implementation follows orchestrate-with-subagents. Rejected → treat the feedback as **Request changes** below.
    - **Otherwise:** give a short summary: the goal, the goals, non-goals and anti-goals, the chosen design in a line along with the alternatives it beat, the **Delegation at a glance** table as written, and the biggest risks. Then give the plan file path. Lead with any unresolved review findings or disagreements.

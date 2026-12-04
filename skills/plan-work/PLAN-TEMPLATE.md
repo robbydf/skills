@@ -170,7 +170,9 @@ git commit -m "<type>: <message>"
 
 ## Review
 
-<!-- From Phase 6: the review-plan-loop report. -->
+<!-- From Phase 6: the review-plan-loop report. One "Run" block per Phase 6 run, newest last; the Phase 8 gate reads the latest. -->
+
+### Run 1
 
 - **Rounds:** <N>/5 · **Reviewer:** `<opus / sonnet>`, agent ID `<id>` · **Verdict:** <APPROVED / CHANGES_REQUIRED>
 - **Unresolved Critical/Important findings and disagreements:** <list, or "none">
