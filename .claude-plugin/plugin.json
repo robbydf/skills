@@ -1,11 +1,11 @@
 {
   "name": "robbydf",
-  "version": "0.1.0",
-  "description": "Grilling interviews, design alternatives, throwaway prototypes, and review loops. No per-project setup required.",
+  "version": "0.2.0",
+  "description": "Grilling interviews, design alternatives, throwaway prototypes, review loops, subagent orchestration, and an end-to-end planning pipeline. No per-project setup required.",
   "author": {
     "name": "robbydf"
   },
   "repository": "https://github.com/robbydf/skills",
   "license": "MIT",
-  "keywords": ["grilling", "design", "prototype", "review"]
+  "keywords": ["grilling", "design", "prototype", "review", "orchestration", "subagents", "planning"]
 }
