@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate skills and plugin manifest against Claude Code skill conventions."""
 import json, re, sys
+
+import yaml
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,18 +19,17 @@ def err(path, msg):
     errors.append(f"{path.relative_to(ROOT)}: {msg}")
 
 def frontmatter(text):
-    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    """Parse frontmatter as real YAML, as Claude Code does. Returns (dict, error)."""
+    m = re.match(r"---\r?\n(.*?)\r?\n---\s*(\n|$)", text, re.S)
     if not m:
-        return None
-    data, key = {}, None
-    for line in m.group(1).split("\n"):
-        kv = re.match(r"^([A-Za-z][\w-]*):\s*(.*)$", line)
-        if kv:
-            key = kv.group(1)
-            data[key] = kv.group(2).strip().strip("\"'")
-        elif key and line.startswith((" ", "\t")):
-            data[key] += " " + line.strip()
-    return data
+        return None, "missing or malformed YAML frontmatter"
+    try:
+        data = yaml.safe_load(m.group(1))
+    except yaml.YAMLError as e:
+        return None, f"frontmatter is not valid YAML: {str(e).splitlines()[0]}"
+    if not isinstance(data, dict):
+        return None, "frontmatter must be a YAML mapping"
+    return {k: ("" if v is None else str(v).strip()) for k, v in data.items()}, None
 
 readme = (ROOT / "README.md").read_text()
 dirs = sorted(p for p in SKILLS.iterdir() if p.is_dir())
@@ -41,9 +42,9 @@ for d in dirs:
         err(d, "missing SKILL.md")
         continue
     text = f.read_text()
-    fm = frontmatter(text)
-    if fm is None:
-        err(f, "missing or malformed YAML frontmatter")
+    fm, fm_err = frontmatter(text)
+    if fm_err:
+        err(f, fm_err)
         continue
     for k in fm:
         if k not in ALLOWED_KEYS:
