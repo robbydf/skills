@@ -9,7 +9,9 @@ Interview the user relentlessly until you reach a shared understanding. Map this
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
 
-Format a round like so:
+**Ask with AskUserQuestion when you have it.** Put each frontier question in the tool as a multiple-choice question: 2-4 distinct options, your recommended answer first with "(Recommended)" appended to its label, and a one-line description per option saying what it implies. Users can always type their own answer via "Other", so don't add a catch-all option. Use `multiSelect` when the options aren't mutually exclusive. The tool takes at most 4 questions per call; if the frontier is bigger, send the first 4, then the rest in a follow-up call, and only recompute the frontier once the whole round is answered. Questions that are open-ended, with no sensible set of options, go in the text format below instead (before the tool call, so the user sees them together).
+
+If AskUserQuestion isn't available, or in a client that can't show it, use the text format:
 
 ```
 ❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
@@ -23,7 +25,7 @@ Format a round like so:
 ➡️ <your recommended answer>
 ```
 
-Word each question so "yes" accepts your recommended answer.
+Word each question so accepting your recommended answer is a single click, or a plain "yes" in the text format.
 
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 
