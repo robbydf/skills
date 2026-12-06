@@ -30,6 +30,10 @@ Plugin skills are namespaced, so they appear as `robbydf:<name>` (e.g. `/robbydf
 
 `grill-me`, `grilling`, `design-alternatives` and `prototype` are adapted from [mattpocock/skills](https://github.com/mattpocock/skills), and the `plan-work` plan template from the `writing-plans` skill in [obra/superpowers](https://github.com/obra/superpowers); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Development
+
+CI (`.github/workflows/validate.yml`) runs `scripts/validate_skills.py` on every pull request. It checks that each skill follows Claude Code skill conventions: valid YAML frontmatter, a `name` that matches its directory, description limits, a `SKILL.md` of at most 500 lines, existing linked files, a row in the table above, and a valid `plugin.json`. Run it locally with `pip install pyyaml && python3 scripts/validate_skills.py`.
+
 ## Without the plugin
 
 You can also symlink or copy any `skills/<name>` folder into `~/.claude/skills/`. Skills then use bare names (`/grill-me`).
