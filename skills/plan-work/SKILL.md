@@ -134,18 +134,18 @@ If you are in plan mode and the reviewer needs to run tests to check a claim, it
 
 The context is now full of exploration, grilling, designs and review rounds that the plan file has already captured. Stop and ask the user to compact before you present the plan.
 
-1. Make sure the plan file is complete and its status is `reviewed`.
-2. Send this message, with the path filled in, and **end your turn**. Don't present the plan yet, and don't call ExitPlanMode. **In plan mode**, put the message's text first, then ask with AskUserQuestion: "I'll compact now" / "Skip compacting". On "I'll compact now", end the turn with one line asking the user to paste the command. On "Skip compacting", go on to Phase 8.
+1. Make sure the plan file is complete and its status is `reviewed`. Write any user preferences stated only in conversation into it (e.g. **Decisions**), since the `/compact` line won't carry them.
+2. Send this message, with every placeholder filled in, and **end your turn**. Don't present the plan yet, and don't call ExitPlanMode. **In plan mode**, put the message's text first, then ask with AskUserQuestion: "I'll compact now" / "Skip compacting". On "I'll compact now", end the turn with one line asking the user to paste the command. On "Skip compacting", go on to Phase 8.
 
 ````markdown
 The plan is written and has passed review-plan-loop (<N> rounds, <verdict>). Before I present it, please compact the conversation so the presentation and implementation start from a clean context. Paste this:
 
-```
-/compact plan-work is paused at Phase 8 (present and approve). The plan file <PLAN_PATH> is the source of truth: it holds the request, goals/non-goals/anti-goals, delegation table, context, decisions, design alternatives, prototype verdict, tasks, and review log. Keep: the plan file path, the reviewer's agent ID, the user's original request, any user preferences stated in conversation that are not in the plan file, and whether we are in plan mode. Drop: exploration output, subagent transcripts, grilling back-and-forth, rejected design alternatives, prototype code, and review round details (they are in the plan file). After compaction, call the Skill tool with robbydf:plan-work (or plan-work) and resume at Phase 8.
-```
+`/compact plan-work paused at Phase 8. Plan file <PLAN_PATH> is the source of truth (it records the reviewer's agent ID). Keep: its path, the original request, and whether we are in plan mode. Drop everything else. Then call the Skill tool with robbydf:plan-work (or plan-work) and resume at Phase 8.`
 
 Then send: `continue plan-work`
 ````
+
+Keep the `/compact` line short (under about 300 characters), on one line, in inline backticks rather than a fenced block, and put everything that matters in the plan file, not in the line. A long paste gets collapsed into an attachment, and then the slash command doesn't run because `/compact` is no longer the first thing in the message box.
 
 If the user replies with anything other than compacting or continuing (a change request, a question), handle it. If it changes the plan, the status goes back to `reviewing` (see **Edits after review**): rerun Phase 6 with the reviewer whose ID **Review** records (a fresh one on the same model if it's gone), then return here.
 
@@ -156,9 +156,9 @@ If the user says to skip compacting, go on to Phase 8.
 1. **Gate.** Read the plan file. Present only if its status is `reviewed` and **Review** shows that the latest review-plan-loop run has a verdict of `APPROVED`, or lists the unresolved findings. Otherwise go back to Phase 6 first. Never present an unreviewed plan.
 2. **Present** it:
    - **In plan mode:** call ExitPlanMode. It shows the plan file, and its dialog *is* the approval step, so skip step 3. Approved → status `approved`, then continue in whichever mode the user picked: implementation follows orchestrate-with-subagents. Rejected → treat the feedback as **Request changes** below.
-   - **Otherwise:** give a short summary (with AskUserQuestion, the summary goes in the previews in step 3, so here give only the plan file path and any unresolved review findings or disagreements): the goal, the goals, non-goals and anti-goals, the chosen design in a line along with the alternatives it beat, the **Delegation at a glance** table as written, and the biggest risks. Then give the plan file path. Lead with any unresolved review findings or disagreements.
+   - **Otherwise:** write the summary as normal chat text, before the question, so it is fully visible and the **Delegation at a glance** table renders. Lead with any unresolved review findings or disagreements, then give the goal, the goals, non-goals and anti-goals, the chosen design in a line along with the alternatives it beat, the **Delegation at a glance** table as written, and the biggest risks. Then give the plan file path.
    - List the phases that were skipped, with the reason for each.
-3. **Ask for approval** (outside plan mode; AskUserQuestion, or a plain question): "Approve plan" / "Request changes". With AskUserQuestion, put the step 2 summary (goal, goals/non-goals/anti-goals, chosen design, Delegation at a glance, risks, unresolved findings, skipped phases) in the `preview` of both the "Approve plan" and "Request changes" options, so the plan is visible whichever option is focused, and name the plan file path in the question text. Use `Approve plan (Recommended)` only if the latest review verdict is `APPROVED` with no unresolved findings.
+3. **Ask for approval** (outside plan mode; AskUserQuestion, or a plain question): "Approve plan" / "Request changes". The summary stays in chat. Don't put it in the `preview` fields: the dialog shows them in a small scrolling box that renders plain text, so the table is lost and the plan is hard to read. With AskUserQuestion, name the plan file path in the question text and keep any `preview` to a line or two (the review verdict, the number of unresolved findings, the plan file path), or omit it. Use `Approve plan (Recommended)` only if the latest review verdict is `APPROVED` with no unresolved findings.
    - **Approve:** status → `approved`. Stop here, unless the user asked you to go on and implement it. Implementation then follows orchestrate-with-subagents, wave by wave, using each task's Delegate line.
    - **Request changes:** edit the plan (the status goes back to `reviewing`), then rerun Phase 6 with the reviewer whose ID **Review** records. If it's gone, start a fresh one on the same model with the fix log. Then present again. There's no need to compact again unless the context has grown large.
 
