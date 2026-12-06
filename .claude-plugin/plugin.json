@@ -1,6 +1,6 @@
 {
   "name": "robbydf",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Grilling interviews, design alternatives, throwaway prototypes, review loops, subagent orchestration, and an end-to-end planning pipeline. No per-project setup required.",
   "author": {
     "name": "robbydf"
