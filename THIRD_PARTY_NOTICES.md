@@ -39,7 +39,7 @@ SOFTWARE.
 
 ---
 
-`skills/plan-work/PLAN-TEMPLATE.md`, and the plan-writing guidance in Phase 5 of `skills/plan-work/SKILL.md`, are adapted from the `writing-plans` skill (`skills/writing-plans/SKILL.md`) in [obra/superpowers](https://github.com/obra/superpowers).
+`skills/plan-work/PLAN-TEMPLATE.md`, and the plan-writing guidance in Phase 5 of `skills/plan-work/SKILL.md`, are adapted from the `writing-plans` skill (`skills/writing-plans/SKILL.md`) in [obra/superpowers](https://github.com/obra/superpowers) (closest matching upstream commit: `8ca22dba9a94f28898bbce59f2537ff4d87c747d`).
 
 Changes: added goals, non-goals and anti-goals, a design-alternatives record, a model delegation table with per-task Delegate lines, sections for context, decisions, prototype and review log, and `plan-work-status` front matter; replaced the superpowers execution handoff with orchestrate-with-subagents; made commits conditional on the user's agreement.
 

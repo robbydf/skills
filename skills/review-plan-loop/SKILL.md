@@ -10,7 +10,7 @@ An independent reviewer subagent critiques the plan; you fix every Critical and 
 ## Inputs
 
 - **Plan target:** the plan/design/spec file(s) just written in this session. If unclear, look for the most recent file under `docs/superpowers/specs/`, `docs/superpowers/plans/`, `docs/plans/`, or the plan-mode plan file. If still ambiguous, ask which file.
-- **Reviewer model:** `opus` (Opus 5.5) by default. Use `sonnet` (Sonnet 5.5) only if the user asked for it (e.g. "review-plan-loop with sonnet").
+- **Reviewer model:** `opus` by default. Use `sonnet` only if the user asked for it (e.g. "review-plan-loop with sonnet").
 - **Max rounds:** 5.
 
 ## Round 1: dispatch the reviewer
@@ -32,7 +32,7 @@ Keep the returned agent ID/name - re-reviews go to the same reviewer.
 ## Fix step (every round)
 
 For each Critical and Important finding:
-- Verify it against the code (superpowers:receiving-code-review rigor: no blind agreement). If it is wrong, do not change the plan; record a short rebuttal with evidence.
+- Check it against the code before acting on it: no blind agreement. If it is wrong, do not change the plan; record a short rebuttal with evidence.
 - Otherwise edit the plan file to fix it.
 
 Minor findings: apply only if trivial and clearly correct; otherwise list them for the user.
