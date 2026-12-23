@@ -21,7 +21,7 @@ Plugin skills are namespaced, so they appear as `robbydf:<name>` (e.g. `/robbydf
 | --- | --- |
 | `grill-me` | Manual-only (`/robbydf:grill-me`): starts a grilling session. |
 | `grilling` | Interviews you relentlessly about a plan or idea, in rounds, with a recommended answer for each question, until nothing is left assumed. |
-| `design-alternatives` | "Design it twice": parallel sub-agents produce radically different designs for an interface, schema, architecture or workflow, then compares them and recommends one. |
+| `design-alternatives` | "Design it twice": parallel sub-agents produce radically different designs for an interface, schema, architecture or workflow, then the skill compares them and recommends one. |
 | `prototype` | Builds a throwaway prototype to answer one design question: a single-file HTML logic demo, or switchable UI variants. |
 | `review-plan-loop` | Independent reviewer sub-agent critiques a plan; fix and re-review until clean. |
 | `review-code-loop` | The same loop for code changes. |

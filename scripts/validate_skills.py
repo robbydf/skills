@@ -58,7 +58,7 @@ def frontmatter(text):
     return data, None
 
 
-readme = (ROOT / "README.md").read_text()
+readme = (ROOT / "README.md").read_text(encoding="utf-8")
 dirs = sorted(p for p in SKILLS.iterdir() if p.is_dir() and not p.name.startswith((".", "_")))
 if not dirs:
     err(SKILLS, "no skills found")
@@ -111,7 +111,7 @@ for d in dirs:
 
 pj = ROOT / ".claude-plugin" / "plugin.json"
 try:
-    meta = json.loads(pj.read_text())
+    meta = json.loads(pj.read_text(encoding="utf-8"))
     if not isinstance(meta, dict):
         err(pj, "plugin.json must be a JSON object")
     else:

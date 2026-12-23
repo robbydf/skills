@@ -11,7 +11,7 @@ An independent reviewer subagent reviews the code changes; you fix every Critica
 
 - **Review target:** the changes on the current branch. Determine the base: `git merge-base HEAD origin/<default-branch>` (default branch from `git symbolic-ref refs/remotes/origin/HEAD`, fall back to `main`/`master`). Scope = committed diff `base..HEAD` plus uncommitted changes (`git status`, `git diff`). If the user named files, a commit range, or a plan, use that instead.
 - **Requirements:** the plan/spec this code implements (e.g. under `docs/superpowers/plans/` or `docs/superpowers/specs/`), if one exists, plus the user's request.
-- **Reviewer model:** `sonnet` (Sonnet 5.5) by default. Use `opus` (Opus 5.5) only if the user asked for it (e.g. "review-code-loop with opus").
+- **Reviewer model:** `sonnet` by default. Use `opus` only if the user asked for it (e.g. "review-code-loop with opus").
 - **Max rounds:** 8.
 
 ## Round 1: dispatch the reviewer
@@ -32,7 +32,7 @@ Keep the returned agent ID/name - re-reviews go to the same reviewer.
 ## Fix step (every round)
 
 For each Critical and Important finding:
-- Verify it (superpowers:receiving-code-review rigor: no blind agreement). If it is wrong, do not change the code; record a short rebuttal with evidence.
+- Check it against the code before acting on it: no blind agreement. If it is wrong, do not change the code; record a short rebuttal with evidence.
 - Otherwise fix it. Add or update tests when the finding is a behavior bug.
 - Run the project's tests/linters/build after the round's fixes. Do not send for re-review with a failing build.
 
